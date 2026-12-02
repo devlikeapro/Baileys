@@ -1059,6 +1059,14 @@ export const makeSocket = (config: SocketConfig) => {
 		ev.emit('connection.update', { receivedPendingNotifications: true })
 	})
 
+	// last availability announced by sendPresenceUpdate
+	let isOnline = false
+	ev.on('connection.update', update => {
+		if (update.isOnline !== undefined) {
+			isOnline = update.isOnline
+		}
+	})
+
 	// update credentials when required
 	ev.on('creds.update', update => {
 		const name = update.me?.name
