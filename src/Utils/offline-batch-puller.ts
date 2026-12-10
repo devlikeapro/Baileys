@@ -21,6 +21,8 @@ export function makeOfflineBatchPuller({ requestBatch, pendingCount, logger }: O
 	let outstanding = false
 	let checkScheduled = false
 	let batches = 0
+	let received = 0
+	let total: number | undefined
 
 	const check = () => {
 		if (!started || done || outstanding || pendingCount() > OFFLINE_MAX_PENDING) {
@@ -29,7 +31,7 @@ export function makeOfflineBatchPuller({ requestBatch, pendingCount, logger }: O
 
 		outstanding = true
 		batches++
-		logger.debug({ batch: batches, pending: pendingCount() }, 'requesting offline batch')
+		logger.info({ batch: batches, received, total, pending: pendingCount() }, 'requesting offline batch')
 		requestBatch(OFFLINE_BATCH_SIZE).catch(error => {
 			outstanding = false
 			logger.warn({ error }, 'failed to request offline batch')
@@ -37,18 +39,20 @@ export function makeOfflineBatchPuller({ requestBatch, pendingCount, logger }: O
 	}
 
 	return {
-		/** <ib><offline_preview> received */
-		start() {
+		/** <ib><offline_preview> received, total is its "count" */
+		start(previewCount?: number) {
 			if (started) {
 				return
 			}
 
 			started = true
+			total = previewCount
 			check()
 		},
 		/** stanza with the "offline" attr received */
 		stanzaArrived() {
 			outstanding = false
+			received++
 			if (checkScheduled) {
 				return
 			}

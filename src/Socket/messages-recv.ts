@@ -2021,7 +2021,10 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 		}
 	}
 
-	ws.on('CB:ib,,offline_preview', () => offlineBatches.start())
+	ws.on('CB:ib,,offline_preview', (node: BinaryNode) => {
+		const count = getBinaryNodeChild(node, 'offline_preview')?.attrs.count
+		offlineBatches.start(count ? +count : undefined)
+	})
 	ws.on('CB:ib,,offline', () => offlineBatches.end())
 
 	// recv a message

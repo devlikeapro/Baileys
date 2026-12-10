@@ -2,7 +2,7 @@ import { jest } from '@jest/globals'
 import type { ILogger } from '../../Utils/logger'
 import { makeOfflineBatchPuller, OFFLINE_BATCH_SIZE, OFFLINE_MAX_PENDING } from '../../Utils/offline-batch-puller'
 
-const logger = { debug: jest.fn(), warn: jest.fn() } as unknown as ILogger
+const logger = { info: jest.fn(), warn: jest.fn() } as unknown as ILogger
 
 const nextTick = () => new Promise(resolve => setImmediate(resolve))
 
