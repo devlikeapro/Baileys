@@ -55,6 +55,7 @@ import {
 	xmppSignedPreKey
 } from '../Utils'
 import { makeMutex } from '../Utils/make-mutex'
+import { makeOfflineBatchPuller } from '../Utils/offline-batch-puller'
 import { makeOfflineNodeProcessor, type MessageType } from '../Utils/offline-node-processor'
 import { buildAckStanza } from '../Utils/stanza-ack'
 import {
@@ -1957,6 +1958,17 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 		}
 	}
 
+	const offlineBatches = makeOfflineBatchPuller({
+		requestBatch: count =>
+			sendNode({
+				tag: 'ib',
+				attrs: {},
+				content: [{ tag: 'offline_batch', attrs: { count: count.toString() } }]
+			}),
+		pendingCount: () => offlineNodeProcessor.size(),
+		logger
+	})
+
 	const offlineNodeProcessor = makeOfflineNodeProcessor(
 		new Map<MessageType, (node: BinaryNode) => Promise<void>>([
 			['message', handleMessage],
@@ -1968,7 +1980,8 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 		{
 			isWsOpen: () => ws.isOpen,
 			onUnexpectedError,
-			yieldToEventLoop: () => new Promise(resolve => setImmediate(resolve))
+			yieldToEventLoop: () => new Promise(resolve => setImmediate(resolve)),
+			onNodeProcessed: () => offlineBatches.check()
 		}
 	)
 
@@ -1991,12 +2004,15 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 			ignoreJid = !isNodeFromMe || isJidGroup(attrs.from) ? attrs.from : attrs.recipient
 		}
 
+		const isOffline = !!node.attrs.offline
+		if (isOffline) {
+			offlineBatches.stanzaArrived()
+		}
+
 		if (ignoreJid && ignoreJid !== S_WHATSAPP_NET && shouldIgnoreJid(ignoreJid)) {
 			await sendMessageAck(node, type === 'message' ? NACK_REASONS.UnhandledError : undefined)
 			return
 		}
-
-		const isOffline = !!node.attrs.offline
 
 		if (isOffline) {
 			offlineNodeProcessor.enqueue(type, node)
@@ -2004,6 +2020,9 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 			await processNodeWithBuffer(node, identifier, exec)
 		}
 	}
+
+	ws.on('CB:ib,,offline_preview', () => offlineBatches.start())
+	ws.on('CB:ib,,offline', () => offlineBatches.end())
 
 	// recv a message
 	ws.on('CB:message', async (node: BinaryNode) => {

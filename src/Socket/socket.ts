@@ -1015,14 +1015,10 @@ export const makeSocket = (config: SocketConfig) => {
 		void end(new Boom('Multi-device beta not joined', { statusCode: DisconnectReason.multideviceMismatch }))
 	})
 
-	ws.on('CB:ib,,offline_preview', async (node: BinaryNode) => {
+	// offline batches are requested in messages-recv
+	ws.on('CB:ib,,offline_preview', (node: BinaryNode) => {
 		const preview = getBinaryNodeChild(node, 'offline_preview')?.attrs
 		logger.info({ preview }, 'offline preview received')
-		await sendNode({
-			tag: 'ib',
-			attrs: {},
-			content: [{ tag: 'offline_batch', attrs: { count: '200' } }]
-		})
 	})
 
 	ws.on('CB:ib,,edge_routing', (node: BinaryNode) => {
