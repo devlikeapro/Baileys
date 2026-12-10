@@ -1432,7 +1432,7 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 		}
 
 		if (!injectedFromBundle) {
-			await assertSessions([participant], true)
+			await assertSessions([participant])
 		}
 
 		if (isJidGroup(remoteJid)) {
