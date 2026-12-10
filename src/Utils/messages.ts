@@ -849,7 +849,8 @@ export const normalizeMessageContent = (content: WAMessageContent | null | undef
 			message?.associatedChildMessage ||
 			message?.groupStatusMessage ||
 			message?.groupStatusMessageV2 ||
-			message?.lottieStickerMessage
+			message?.lottieStickerMessage ||
+			message?.pollCreationMessageV4
 		)
 	}
 }
@@ -974,10 +975,13 @@ export function getAggregateVotesInPollMessage(
 	{ message, pollUpdates }: Pick<WAMessage, 'pollUpdates' | 'message'>,
 	meId?: string
 ) {
+	const content = normalizeMessageContent(message)
 	const opts =
-		message?.pollCreationMessage?.options ||
-		message?.pollCreationMessageV2?.options ||
-		message?.pollCreationMessageV3?.options ||
+		content?.pollCreationMessage?.options ||
+		content?.pollCreationMessageV2?.options ||
+		content?.pollCreationMessageV3?.options ||
+		content?.pollCreationMessageV5?.options ||
+		content?.pollCreationMessageV6?.options ||
 		[]
 	const voteHashMap = opts.reduce(
 		(acc, opt) => {
