@@ -11,6 +11,7 @@ export type OfflineNodeProcessorDeps = {
 	isWsOpen: () => boolean
 	onUnexpectedError: (error: Error, msg: string) => void
 	yieldToEventLoop: () => Promise<void>
+	onNodeProcessed?: () => void
 }
 
 /**
@@ -26,6 +27,7 @@ export function makeOfflineNodeProcessor(
 ) {
 	const nodes: OfflineNode[] = []
 	let isProcessing = false
+	let inFlight = 0
 
 	const enqueue = (type: MessageType, node: BinaryNode) => {
 		nodes.push({ type, node })
@@ -46,10 +48,14 @@ export function makeOfflineNodeProcessor(
 
 				if (!nodeProcessor) {
 					deps.onUnexpectedError(new Error(`unknown offline node type: ${type}`), 'processing offline node')
+					deps.onNodeProcessed?.()
 					continue
 				}
 
+				inFlight = 1
 				await nodeProcessor(node).catch(err => deps.onUnexpectedError(err, `processing offline ${type}`))
+				inFlight = 0
+				deps.onNodeProcessed?.()
 				processedInBatch++
 
 				// Yield to event loop after processing a batch
@@ -66,5 +72,8 @@ export function makeOfflineNodeProcessor(
 		promise().catch(error => deps.onUnexpectedError(error, 'processing offline nodes'))
 	}
 
-	return { enqueue }
+	/** queued nodes plus the one being processed */
+	const size = () => nodes.length + inFlight
+
+	return { enqueue, size }
 }

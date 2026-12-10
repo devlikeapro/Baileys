@@ -315,4 +315,35 @@ describe('makeOfflineNodeProcessor', () => {
 			expect(mockOnUnexpectedError).toHaveBeenCalledTimes(2)
 		})
 	})
+
+	describe('pending size', () => {
+		it('counts queued and in-flight nodes and reports each processed node', async () => {
+			let release: () => void = () => {}
+
+			const handler = jest
+				.fn<(node: BinaryNode) => Promise<void>>()
+				.mockImplementation(() => new Promise<void>(resolve => (release = resolve)))
+			const onNodeProcessed = jest.fn()
+			const processor = makeOfflineNodeProcessor(new Map([['message', handler]]), {
+				isWsOpen: () => true,
+				onUnexpectedError: mockOnUnexpectedError,
+				yieldToEventLoop: async () => {},
+				onNodeProcessed
+			})
+
+			processor.enqueue('message', makeNode('msg-1'))
+			processor.enqueue('message', makeNode('msg-2'))
+			expect(processor.size()).toBe(2)
+
+			release()
+			await new Promise(r => setTimeout(r, 10))
+			expect(processor.size()).toBe(1)
+			expect(onNodeProcessed).toHaveBeenCalledTimes(1)
+
+			release()
+			await new Promise(r => setTimeout(r, 10))
+			expect(processor.size()).toBe(0)
+			expect(onNodeProcessed).toHaveBeenCalledTimes(2)
+		})
+	})
 })
