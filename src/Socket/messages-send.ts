@@ -1071,7 +1071,7 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 				shouldIncludeReportingToken(reportingMessage)
 			) {
 				try {
-					const encoded = encodeWAMessage(reportingMessage)
+					const encoded = Buffer.from(proto.Message.encode(reportingMessage).finish())
 					const senderJid = (isLid || isGroupOrStatus) && meLid ? meLid : meId
 					const reportingKey: WAMessageKey = {
 						id: msgId,

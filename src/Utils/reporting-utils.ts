@@ -235,7 +235,9 @@ const extractReportingTokenContent = (data: Buffer, cfg: Map<number, CompiledRep
 			}
 
 			if (fieldCfg.m || fieldCfg.children) {
-				const sub = extractReportingTokenContent(data.subarray(valStart, valEnd), fieldCfg.children ?? EMPTY_MAP)
+				// Nested messages (edits, view once, etc) have the same fields as the root one
+				const subCfg = fieldCfg.m ? compiledReportingFields : (fieldCfg.children ?? EMPTY_MAP)
+				const sub = extractReportingTokenContent(data.subarray(valStart, valEnd), subCfg)
 				if (sub === null) {
 					return null
 				}

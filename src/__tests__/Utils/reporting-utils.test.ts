@@ -161,6 +161,31 @@ describe('Reporting Utils', () => {
 			expect(getToken(await getMessageReportingToken(encode(msg), msg, key))).toEqual(expected)
 		})
 
+		it('should include the content of nested messages', async () => {
+			const secret = randomBytes(32)
+			const edit = (text: string) =>
+				withSecret(
+					{
+						editedMessage: {
+							message: {
+								protocolMessage: {
+									key: { id: 'id' },
+									type: proto.Message.ProtocolMessage.Type.MESSAGE_EDIT,
+									editedMessage: { conversation: text }
+								}
+							}
+						}
+					},
+					secret
+				)
+			const msg1 = edit('one')
+			const msg2 = edit('two')
+			const token1 = getToken(await getMessageReportingToken(encode(msg1), msg1, createKey()))
+			const token2 = getToken(await getMessageReportingToken(encode(msg2), msg2, createKey()))
+			expect(token1).toHaveLength(16)
+			expect(token1).not.toEqual(token2)
+		})
+
 		it.each([
 			['group messages', { remoteJid: '123@g.us', participant: '456@s.whatsapp.net' }],
 			['incoming messages', { fromMe: false }]
