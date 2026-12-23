@@ -1072,11 +1072,12 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 			) {
 				try {
 					const encoded = encodeWAMessage(reportingMessage)
+					const senderJid = (isLid || isGroupOrStatus) && meLid ? meLid : meId
 					const reportingKey: WAMessageKey = {
 						id: msgId,
 						fromMe: true,
 						remoteJid: destinationJid,
-						participant: participant?.jid
+						participant: jidNormalizedUser(senderJid)
 					}
 					const reportingNode = await getMessageReportingToken(encoded, reportingMessage, reportingKey)
 					if (reportingNode) {

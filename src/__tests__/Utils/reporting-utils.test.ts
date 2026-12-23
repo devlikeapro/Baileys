@@ -1,4 +1,4 @@
-import { randomBytes } from 'crypto'
+import { createHmac, hkdfSync, randomBytes } from 'crypto'
 import { proto } from '../../../WAProto'
 import type { WAMessageKey } from '../../Types'
 import { getMessageReportingToken, shouldIncludeReportingToken } from '../../Utils/reporting-utils'
@@ -146,6 +146,19 @@ describe('Reporting Utils', () => {
 			const token1 = getToken(await getMessageReportingToken(encode(msg1), msg1, key1))
 			const token2 = getToken(await getMessageReportingToken(encode(msg2), msg2, key2))
 			expect(token1).not.toEqual(token2)
+		})
+
+		it('should derive the key from message id, sender and chat', async () => {
+			const secret = randomBytes(32)
+			const msg = withSecret({ conversation: 'Hello' }, secret)
+			const key = createKey({ remoteJid: '123@g.us', participant: '456@lid' })
+
+			const info = 'test-id' + '456@lid' + '123@g.us' + 'Report Token'
+			const reportingKey = Buffer.from(hkdfSync('sha256', secret, Buffer.alloc(0), info, 32))
+			const content = proto.Message.encode({ conversation: 'Hello' }).finish()
+			const expected = createHmac('sha256', reportingKey).update(content).digest().subarray(0, 16)
+
+			expect(getToken(await getMessageReportingToken(encode(msg), msg, key))).toEqual(expected)
 		})
 
 		it.each([

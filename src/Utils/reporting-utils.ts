@@ -318,8 +318,8 @@ export const getMessageReportingToken = async (
 		return null
 	}
 
-	const from = key.fromMe ? key.remoteJid! : key.participant || key.remoteJid!
-	const to = key.fromMe ? key.participant || key.remoteJid! : key.remoteJid!
+	const from = key.participant || key.remoteJid!
+	const to = key.remoteJid!
 
 	const reportingSecret = generateMsgSecretKey(ENC_SECRET_REPORT_TOKEN, key.id, from, to, msgSecret)
 
